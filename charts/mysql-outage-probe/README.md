@@ -29,9 +29,7 @@ helm repo update infra
 
 ### 2. 准备凭据
 
-二选一。凭据所在的 Secret 必须在 `ops-probe` 里。账号用业务同一个账号最能反映真实情况，只需要能连上并执行 `SELECT 1`。
-
-**方式一：Secret 里放完整连接串**
+连接串放进 `ops-probe` 里的 Secret。账号用业务同一个账号最能反映真实情况，只需要能连上并执行 `SELECT 1`。
 
 ```bash
 read -s DSN     # 粘贴连接串后回车，不回显、不进 shell 历史
@@ -39,36 +37,28 @@ kubectl -n ops-probe create secret generic <实例名>-outage-probe-dsn --from-l
 unset DSN
 ```
 
-连接串支持两种格式：`user:pass@tcp(host:port)/db`（Go 驱动格式）和 `mysql://user:pass@host:port/db`。库名和 `?` 后的参数会被忽略。
+连接串格式：
 
-**方式二：只把密码放进 Secret**
-
-```bash
-read -s PW
-kubectl -n ops-probe create secret generic <实例名>-outage-probe-password --from-literal=password="$PW"
-unset PW
+```
+mysql://user:pass@host[:port][/db]
 ```
 
-host、port、user 在安装时明文写。
+| 部分 | 必填 | 说明 |
+|---|---|---|
+| `user`、`pass` | 是 | 密码原样写，不需要 URL 编码，可以含 `@`、`:`、`/` |
+| `host` | 是 | IP 或域名 |
+| `port` | 否 | 默认 `3306` |
+| `db` | 否 | 省略时只连实例；写了就连到这个库，账号对这个库没权限会直接报失败 |
 
-验证：`kubectl -n ops-probe get secret`，能看到刚建的 Secret，DATA 为 1。
+`?` 后的参数会被忽略。其他格式（如 Go 驱动的 `user:pass@tcp(host:port)/db`）不接受，Pod 启动后打一行 `probe error` 并退出。
+
+验证：`kubectl -n ops-probe get secret <实例名>-outage-probe-dsn`，DATA 为 1。
 
 ### 3. 变更前安装
-
-方式一：
 
 ```bash
 helm install <实例名>-outage-probe infra/mysql-outage-probe --version <版本> -n ops-probe \
   --set dsnSecret.name=<实例名>-outage-probe-dsn --set dsnSecret.key=dsn
-```
-
-方式二：
-
-```bash
-helm install <实例名>-outage-probe infra/mysql-outage-probe --version <版本> -n ops-probe \
-  --set connection.host=<host> --set connection.port=3306 --set connection.user=<user> \
-  --set connection.passwordSecret.name=<实例名>-outage-probe-password \
-  --set connection.passwordSecret.key=password
 ```
 
 默认 6 小时后 Pod 自动结束。变更窗口更长时加 `--set maxDurationSeconds=<秒>`。
@@ -80,7 +70,7 @@ kubectl -n ops-probe get pod <实例名>-outage-probe
 kubectl -n ops-probe logs <实例名>-outage-probe --tail=20
 ```
 
-通过标准：Pod 为 `Running`，日志第一行是 `probe start engine=mysql target=<host>:<port> ...`，一分钟后两路各出现一行 `SUMMARY ... fail=0 outages=0 ... state=UP`。基线就有 `FAIL` 时先查原因（地址、密码、出站放行），不要开始变更。
+通过标准：Pod 为 `Running`，日志第一行是 `probe start engine=mysql target=<host>:<port>[/<db>] ...`，一分钟后两路各出现一行 `SUMMARY ... fail=0 outages=0 ... state=UP`。基线就有 `FAIL` 时先查原因（地址、密码、库权限、出站放行），不要开始变更。Pod 状态是 `Error` 且日志只有一行 `probe error` 时，是连接串格式不对。
 
 ### 5. 做变更，看结果
 
@@ -98,7 +88,7 @@ helm uninstall <实例名>-outage-probe -n ops-probe
 kubectl -n ops-probe delete secret <实例名>-outage-probe-dsn
 ```
 
-卸载会删掉 Pod 和日志，所以先存日志。方式二删的是 `<实例名>-outage-probe-password`。
+卸载会删掉 Pod 和日志，所以先存日志。
 
 ## 读结果
 
@@ -121,11 +111,7 @@ kubectl -n ops-probe delete secret <实例名>-outage-probe-dsn
 
 | 键 | 默认 | 说明 |
 |---|---|---|
-| `dsnSecret.name` / `.key` | 空 | 方式一：连接串所在的 Secret 和键 |
-| `connection.host` | 空 | 方式二：实例地址 |
-| `connection.port` | `3306` | 方式二：端口 |
-| `connection.user` | 空 | 方式二：用户名 |
-| `connection.passwordSecret.name` / `.key` | 空 | 方式二：密码所在的 Secret 和键 |
+| `dsnSecret.name` / `.key` | 空 | 必填，连接串所在的 Secret 和键 |
 | `interval` | `0.2` | 两次探测间隔（秒，可为小数） |
 | `timeout` | `3` | 单次探测超时（秒），超过算失败 |
 | `keepalive` | `true` | 是否开 `keep` 探测 |
@@ -139,8 +125,6 @@ kubectl -n ops-probe delete secret <实例名>-outage-probe-dsn
 | `resources` | 请求 10m/32Mi，上限 200m/128Mi | |
 | `nodeSelector` / `affinity` | `{}` | |
 | `tolerations` | 容忍所有 taint | 任何节点池都能调度 |
-
-`dsnSecret` 和 `connection` 必须二选一，都填或都不填在安装时报错。
 
 ## 按集群调整
 

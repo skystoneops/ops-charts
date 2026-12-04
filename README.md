@@ -36,7 +36,7 @@ helm search repo infra/ --versions
 |---|---|---|
 | release / Pod | `<被测对象名>-outage-probe` | `orders-db-outage-probe` |
 | 连接串 Secret | `<release>-dsn`，键 `dsn` | `orders-db-outage-probe-dsn` |
-| 密码 Secret | `<release>-password`，键 `password` | `orders-db-outage-probe-password` |
+| 密码 Secret（postgres、redis 的方式二） | `<release>-password`，键 `password` | `orders-db-outage-probe-password` |
 | namespace | 统一 `ops-probe`，不放进业务 namespace | |
 
 按被测对象命名，不按应用命名：`helm list -n ops-probe` 和日志里一眼能看出测的是哪个实例，用完整个 namespace 里的东西都可以清掉。探测 Pod 和业务 Pod 在同一个集群，到实例的网络链路相同；集群启用了 NetworkPolicy 执行时，要给 `ops-probe` 放行出站。
