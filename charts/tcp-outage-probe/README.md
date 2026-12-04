@@ -5,7 +5,7 @@
 ## 安装
 
 ```bash
-helm repo add infra https://skystoneops.github.io/infra-charts
+helm repo add infra https://skystoneops.github.io/ops-charts
 helm install myport-probe infra/tcp-outage-probe -n <namespace> --kube-context <context> \
   --set target=<host>:<port>
 ```

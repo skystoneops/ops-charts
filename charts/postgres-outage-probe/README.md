@@ -12,7 +12,7 @@
 ## 安装
 
 ```bash
-helm repo add infra https://skystoneops.github.io/infra-charts
+helm repo add infra https://skystoneops.github.io/ops-charts
 helm install mypg-probe infra/postgres-outage-probe -n <namespace> --kube-context <context> \
   --set dsnSecret.name=<app-secret> --set dsnSecret.key=<dsn-key>
 ```

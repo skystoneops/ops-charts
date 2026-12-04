@@ -1,9 +1,9 @@
-# infra-charts
+# ops-charts
 
 运维工具类的 Helm chart。每个 chart 只是工具模板，不含任何环境配置、凭据和内部地址，GKE / EKS 都能直接安装。
 
 ```bash
-helm repo add infra https://skystoneops.github.io/infra-charts
+helm repo add infra https://skystoneops.github.io/ops-charts
 helm repo update
 helm search repo infra
 ```
