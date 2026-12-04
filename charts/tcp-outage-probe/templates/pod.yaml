@@ -52,6 +52,8 @@ spec:
       env:
         - name: HOME
           value: /tmp
+        - name: PROBE_VERSION
+          value: {{ .Chart.Version | quote }}
         - name: INTERVAL
           value: {{ .Values.interval | quote }}
         - name: TIMEOUT

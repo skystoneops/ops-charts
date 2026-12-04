@@ -2,8 +2,8 @@ apiVersion: v2
 name: tcp-outage-probe
 description: Measure how long a TCP endpoint refuses connections during a change, from inside the cluster that uses it. No credentials needed.
 type: application
-version: 0.2.0
-appVersion: "0.2.0"
+version: 0.3.0
+appVersion: "0.3.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/skystoneops/ops-charts
 sources:

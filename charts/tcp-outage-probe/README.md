@@ -55,23 +55,40 @@ helm uninstall <目标名>-outage-probe -n ops-probe
 
 ## 读结果
 
-目标连不上时的输出：
+目标进程重启一次（sandbox 实测）：
 
 ```
-2026-12-04T15:40:39.780Z probe start engine=tcp target=10.0.0.35:9 interval=2s keepalive=false
-2026-12-04T15:40:40.856Z new OUTAGE_START no response (timeout)
-2026-12-04T15:40:40.857Z new FAIL 1003ms no response (timeout)
-2026-12-04T15:41:40.971Z new SUMMARY probes=21 fail=21 outages=1 max_latency=1003ms state=DOWN
+2026-12-04T16:36:52.534Z probe start version=0.3.0 engine=tcp target=10.0.0.29:6379 interval=0.2s timeout=3s keepalive=false
+2026-12-04T16:37:44.523Z new OUTAGE_START last_ok=2026-12-04T16:37:44.318Z connect: Connection refused
+2026-12-04T16:37:52.536Z SUMMARY state=DOWN(new) uptime=60s | last 60s: new probes=294 fail=40 avg=3ms max=7ms | total: new probes=294 fail=40 outages=1 down=8.013s
+2026-12-04T16:37:57.020Z new OUTAGE_END fails=61 duration=12.497s max=12.705s
+2026-12-04T16:38:52.538Z SUMMARY state=UP uptime=120s | last 60s: new probes=293 fail=21 avg=3ms max=13ms | total: new probes=587 fail=61 outages=1 down=12.497s
 ```
 
-| 行 | 含义 |
+（中断期间每次失败的 `FAIL` 行已省略。）
+
+报错的区别：`Connection refused` 是对端在、端口没监听，通常是进程重启中；`no response (timeout)` 是包被丢了或对端不在，通常是网络或防火墙。
+
+**中断**：每段中断一组。
+
+| 行 | 字段 |
 |---|---|
-| `OUTAGE_START <报错>` | 一段中断开始，带第一次失败的报错 |
-| `OUTAGE_END duration=<秒>` | 这段中断结束，时长从第一次失败算到第一次成功 |
-| `FAIL <耗时> <报错>` | 中断期间每次失败各一行 |
-| `SUMMARY` | 每分钟一行，Pod 结束时再打一行。`probes` 总次数、`fail` 失败次数、`outages` 中断段数、`max_latency` 单次最长耗时、`state` 当前状态 |
+| `<探测> OUTAGE_START` | `last_ok`：中断前最后一次探测成功的时间；后面是第一次失败的报错 |
+| `<探测> FAIL` | 中断期间每次失败一行：这次探测的耗时和报错 |
+| `<探测> OUTAGE_END` | `fails`：这段一共失败几次。`duration`：从第一次观察到失败到第一次观察到恢复，作为中断时长的估计。`max`：从中断前最后一次成功的探测开始算到恢复，真实中断不会比它长 |
 
-报错的区别：`Connection refused` 是对端在、端口没监听，通常是进程重启中；`no response (timeout)` 是包被丢了或对端不在，通常是网络或防火墙。时间都是 UTC。
+`fails=1` 时说明中断比一个探测周期（约 0.2 到 0.3 秒）还短，`duration` 只能说明量级。
+
+**SUMMARY**：每分钟一行，Pod 结束时再打一行。
+
+| 字段 | 含义 |
+|---|---|
+| `state` | `UP`，或 `DOWN(...)` 列出当前还在中断的探测 |
+| `uptime` | 探测已运行的秒数 |
+| `last <N>s:` | 这一分钟内的 `probes` 次数、`fail` 失败次数、`avg` / `max` 单次耗时 |
+| `total:` | 从启动起累计：`probes`、`fail`、`outages` 中断段数、`down` 累计中断时长（含正在进行的那段） |
+
+时间是 UTC，取自测量那一刻。看最新一行 `last` 就知道现在是否正常，看 `total` 就知道整个变更一共断了几次、多久。
 
 ## 参数
 

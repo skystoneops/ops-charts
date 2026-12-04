@@ -112,20 +112,40 @@ kubectl -n ops-probe delete secret <实例名>-outage-probe-dsn
 
 ## 读结果
 
+一次实例重启（sandbox 实测）：
+
 ```
-2026-12-04T15:37:51.235Z probe start engine=redis target=10.0.0.172:6379 interval=0.2s keepalive=true
-2026-12-04T15:38:51.245Z new SUMMARY probes=286 fail=0 outages=0 max_latency=64ms state=UP
-2026-12-04T15:38:51.441Z keep SUMMARY probes=295 fail=0 outages=0 max_latency=18ms state=UP
+2026-12-04T16:36:46.860Z probe start version=0.3.0 engine=redis target=10.0.0.29:6379 interval=0.2s timeout=3s keepalive=true
+2026-12-04T16:37:44.489Z new OUTAGE_START last_ok=2026-12-04T16:37:44.284Z Could not connect to Redis at 10.0.0.29:6379: Connection refused
+2026-12-04T16:37:44.615Z keep OUTAGE_START last_ok=2026-12-04T16:37:44.414Z Error: Server closed the connection
+2026-12-04T16:37:46.863Z SUMMARY state=DOWN(new,keep) uptime=60s | last 60s: new probes=292 fail=12 avg=4ms max=36ms keep probes=297 fail=11 avg=0ms max=36ms | total: new probes=292 fail=12 outages=1 down=2.374s keep probes=297 fail=11 outages=1 down=2.248s
+2026-12-04T16:37:57.030Z new OUTAGE_END fails=61 duration=12.541s max=12.750s
+2026-12-04T16:37:57.040Z keep OUTAGE_END fails=60 duration=12.425s max=12.627s
+2026-12-04T16:38:46.865Z SUMMARY state=UP uptime=120s | last 60s: new probes=292 fail=49 avg=4ms max=8ms keep probes=296 fail=49 avg=1ms max=40ms | total: new probes=584 fail=61 outages=1 down=12.541s keep probes=593 fail=60 outages=1 down=12.425s
 ```
 
-| 行 | 含义 |
+（中断期间每次失败的 `FAIL` 行已省略。）
+
+**中断**：每段中断按探测分别打，两路的时长本来就会不同。
+
+| 行 | 字段 |
 |---|---|
-| `OUTAGE_START <报错>` | 一段中断开始，带第一次失败时 `redis-cli` 的报错 |
-| `OUTAGE_END duration=<秒>` | 这段中断结束，时长从第一次失败算到第一次成功 |
-| `FAIL <耗时> <报错>` | 中断期间每次失败各一行 |
-| `SUMMARY` | 每分钟一行，Pod 结束时再打一行。`probes` 总次数、`fail` 失败次数、`outages` 中断段数、`max_latency` 单次最长耗时、`state` 当前状态 |
+| `<探测> OUTAGE_START` | `last_ok`：中断前最后一次探测成功的时间；后面是第一次失败的报错 |
+| `<探测> FAIL` | 中断期间每次失败一行：这次探测的耗时和报错 |
+| `<探测> OUTAGE_END` | `fails`：这段一共失败几次。`duration`：从第一次观察到失败到第一次观察到恢复，作为中断时长的估计。`max`：从中断前最后一次成功的探测开始算到恢复，真实中断不会比它长 |
 
-时间都是 UTC。默认约每 0.2 秒一次，短于这个间隔的中断可能测不到。连上了但返回的不是 `PONG`（例如 `LOADING`，实例重启后加载数据期间）也算失败，报错里带原文。
+`fails=1` 时说明中断比一个探测周期（约 0.2 到 0.3 秒）还短，`duration` 只能说明量级。
+
+**SUMMARY**：每分钟一行，两路合在一行，Pod 结束时再打一行。
+
+| 字段 | 含义 |
+|---|---|
+| `state` | `UP`，或 `DOWN(...)` 列出当前还在中断的探测 |
+| `uptime` | 探测已运行的秒数 |
+| `last <N>s:` | 这一分钟内每一路的 `probes` 次数、`fail` 失败次数、`avg` / `max` 单次耗时 |
+| `total:` | 从启动起累计：`probes`、`fail`、`outages` 中断段数、`down` 累计中断时长（含正在进行的那段） |
+
+时间是 UTC，取自测量那一刻。看最新一行 `last` 就知道现在是否正常，看 `total` 就知道整个变更一共断了几次、多久。
 
 ## 参数
 

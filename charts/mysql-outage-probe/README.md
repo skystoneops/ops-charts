@@ -92,20 +92,44 @@ kubectl -n ops-probe delete secret <实例名>-outage-probe-dsn
 
 ## 读结果
 
+基线（sandbox 实测）：
+
 ```
-2026-12-04T12:00:43.166Z keep OUTAGE_START ERROR 2013 (HY000) at line 311: Lost connection to MySQL server during query
-2026-12-04T12:00:43.558Z keep OUTAGE_END duration=0.394s
-2026-12-04T12:01:33.957Z new SUMMARY probes=404 fail=0 outages=0 max_latency=211ms state=UP
+2026-12-04T16:36:57.552Z probe start version=0.4.0 engine=mysql target=10.0.0.35:3306/appdb interval=0.2s timeout=3s keepalive=true
+2026-12-04T16:37:57.631Z SUMMARY state=UP uptime=60s | last 60s: new probes=239 fail=0 avg=40ms max=221ms keep probes=286 fail=0 avg=4ms max=219ms | total: new probes=239 fail=0 outages=0 down=0.000s keep probes=286 fail=0 outages=0 down=0.000s
 ```
 
-| 行 | 含义 |
+一次维护切换（示意，报错原文取自 Cloud SQL Enterprise Plus 的一次真实维护）：
+
+```
+2026-12-04T16:20:19.984Z new OUTAGE_START last_ok=2026-12-04T16:20:19.700Z ERROR 2003 (HY000): Can't connect to MySQL server on '10.0.0.2:3306' (111)
+2026-12-04T16:20:20.016Z keep OUTAGE_START last_ok=2026-12-04T16:20:19.820Z ERROR 2013 (HY000) at line 1314: Lost connection to MySQL server during query
+2026-12-04T16:20:20.413Z keep OUTAGE_END fails=1 duration=0.397s max=0.660s
+2026-12-04T16:20:20.413Z new OUTAGE_END fails=1 duration=0.429s max=0.760s
+```
+
+`ERROR 2003 ... (111)` 是端口拒绝连接（实例进程在切换或重启）；`ERROR 2013 Lost connection` 是已有连接被服务端断开。
+
+**中断**：每段中断按探测分别打，两路的时长本来就会不同。
+
+| 行 | 字段 |
 |---|---|
-| `OUTAGE_START <报错>` | 一段中断开始，带第一次失败的报错 |
-| `OUTAGE_END duration=<秒>` | 这段中断结束，时长从第一次失败算到第一次成功 |
-| `FAIL <耗时> <报错>` | 中断期间每次失败各一行 |
-| `SUMMARY` | 每分钟一行，Pod 结束时再打一行。`probes` 总次数、`fail` 失败次数、`outages` 中断段数、`max_latency` 单次最长耗时、`state` 当前状态 |
+| `<探测> OUTAGE_START` | `last_ok`：中断前最后一次探测成功的时间；后面是第一次失败的报错 |
+| `<探测> FAIL` | 中断期间每次失败一行：这次探测的耗时和报错 |
+| `<探测> OUTAGE_END` | `fails`：这段一共失败几次。`duration`：从第一次观察到失败到第一次观察到恢复，作为中断时长的估计。`max`：从中断前最后一次成功的探测开始算到恢复，真实中断不会比它长 |
 
-时间都是 UTC。精度取决于 `interval`：默认约每 0.2 到 0.3 秒一次，短于这个间隔的中断可能测不到。
+`fails=1` 时说明中断比一个探测周期（约 0.2 到 0.3 秒）还短，`duration` 只能说明量级。
+
+**SUMMARY**：每分钟一行，两路合在一行，Pod 结束时再打一行。
+
+| 字段 | 含义 |
+|---|---|
+| `state` | `UP`，或 `DOWN(...)` 列出当前还在中断的探测 |
+| `uptime` | 探测已运行的秒数 |
+| `last <N>s:` | 这一分钟内每一路的 `probes` 次数、`fail` 失败次数、`avg` / `max` 单次耗时 |
+| `total:` | 从启动起累计：`probes`、`fail`、`outages` 中断段数、`down` 累计中断时长（含正在进行的那段） |
+
+时间是 UTC，取自测量那一刻。看最新一行 `last` 就知道现在是否正常，看 `total` 就知道整个变更一共断了几次、多久。
 
 ## 参数
 
