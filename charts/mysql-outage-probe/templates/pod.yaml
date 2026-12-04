@@ -1,18 +1,39 @@
-{{- if not (and .Values.dsnSecret.name .Values.dsnSecret.key) }}{{ fail "需要 dsnSecret.name 和 dsnSecret.key" }}{{ end -}}
+{{- include "probe.validate" . -}}
 apiVersion: v1
 kind: Pod
 metadata:
   name: {{ .Release.Name }}
   labels:
-    app.kubernetes.io/name: {{ .Chart.Name }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    {{- include "probe.labels" . | nindent 4 }}
+    {{- with .Values.podLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
   annotations:
     checksum/scripts: {{ print (.Files.Get "files/loop.sh") (.Files.Get "files/engine.sh") | sha256sum }}
+    {{- with .Values.podAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
 spec:
   restartPolicy: Never
   terminationGracePeriodSeconds: 5
+  automountServiceAccountToken: false
+  {{- with .Values.maxDurationSeconds }}
+  activeDeadlineSeconds: {{ . }}
+  {{- end }}
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.podSecurityContext }}
+  securityContext:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   {{- with .Values.nodeSelector }}
   nodeSelector:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.affinity }}
+  affinity:
     {{- toYaml . | nindent 4 }}
   {{- end }}
   {{- with .Values.tolerations }}
@@ -22,29 +43,33 @@ spec:
   containers:
     - name: probe
       image: {{ .Values.image }}
+      imagePullPolicy: {{ .Values.imagePullPolicy }}
       command: ["bash", "/probe/loop.sh"]
+      {{- with .Values.securityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       env:
-        - name: ENGINE
-          value: mysql
+        - name: HOME
+          value: /tmp
         - name: INTERVAL
           value: {{ .Values.interval | quote }}
         - name: TIMEOUT
           value: {{ .Values.timeout | quote }}
-        - name: KEEPALIVE
-          value: {{ .Values.keepalive | quote }}
         - name: LOG_EACH
           value: {{ .Values.logEachProbe | quote }}
-        - name: DSN
-          valueFrom:
-            secretKeyRef:
-              name: {{ .Values.dsnSecret.name }}
-              key: {{ .Values.dsnSecret.key }}
+        {{- include "probe.env" . | nindent 8 }}
       resources:
         {{- toYaml .Values.resources | nindent 8 }}
       volumeMounts:
         - name: probe
           mountPath: /probe
+        - name: tmp
+          mountPath: /tmp
   volumes:
     - name: probe
       configMap:
         name: {{ .Release.Name }}
+    - name: tmp
+      emptyDir:
+        sizeLimit: 16Mi

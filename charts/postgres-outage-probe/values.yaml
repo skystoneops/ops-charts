@@ -1,8 +1,22 @@
-# 连接串所在的 Secret（与 release 同 namespace），一般直接用业务自己的 Secret。
-# 格式：postgres://user:pass@host:port/db?sslmode=...
+# 连接方式二选一。Secret 都要和 release 在同一个 namespace。
+#
+# 方式一：Secret 里一个键放完整连接串。
+#   格式：postgres://user:pass@host:port/db?sslmode=...，原样交给 psql 解析
 dsnSecret:
   name: ""
   key: ""
+#
+# 方式二：地址和用户名明文写，只有密码从 Secret 读。适合 host、user、password 分开存的 Secret。
+connection:
+  host: ""
+  port: 5432
+  user: ""
+  database: postgres
+  # disable / allow / prefer / require / verify-ca / verify-full
+  sslmode: prefer
+  passwordSecret:
+    name: ""
+    key: ""
 
 # 两次探测之间的间隔（秒，可为小数）。
 interval: 0.2
@@ -16,14 +30,40 @@ logEachProbe: false
 # 单次探测超时（秒）。
 timeout: 3
 
-# 需要带 psql 和 bash。拉不到 Docker Hub 的集群换成内网仓库地址。
+# 运行时长上限（秒），到时 Pod 自动结束，日志保留到卸载。防止忘了卸载、一直给目标加负载。0 表示不限。
+maxDurationSeconds: 21600
+
+# 需要带 psql 和 bash。拉不到 Docker Hub 的集群换成内网仓库地址，需要凭据时填 imagePullSecrets。
 image: postgres:16
+imagePullPolicy: IfNotPresent
+imagePullSecrets: []
+# - name: my-registry
+
+# 加到探测 Pod 上的标签和注解。装了服务网格的集群要关掉 sidecar 注入，否则测到的是经过 sidecar 的链路，
+# Pod 也会因为 sidecar 不退出而不结束，例如：
+#   podAnnotations: {sidecar.istio.io/inject: "false"}
+podLabels: {}
+podAnnotations: {}
+
+# 默认满足 Pod Security「restricted」：非 root、禁止提权、去掉所有 capability、根文件系统只读（/tmp 是 emptyDir）。
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
 
 resources:
   requests: {cpu: 10m, memory: 32Mi}
   limits: {cpu: 200m, memory: 128Mi}
 
 nodeSelector: {}
+affinity: {}
 
 # 默认容忍所有 taint，任何节点池都能调度。
 tolerations:

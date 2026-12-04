@@ -1,0 +1,25 @@
+name: lint-charts
+
+on:
+  pull_request:
+    paths: ["charts/**", ".github/workflows/lint.yaml"]
+  push:
+    branches: [main]
+    paths: ["charts/**"]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      # 每个 chart 用自己 ci/ 下的每份 values 各跑一遍 lint 和 template，覆盖所有连接方式。
+      - run: |
+          set -e
+          for chart in charts/*/; do
+            for f in "$chart"ci/*-values.yaml; do
+              echo "== $f"
+              helm lint --strict "$chart" -f "$f"
+              helm template t "$chart" -f "$f" > /dev/null
+            done
+          done

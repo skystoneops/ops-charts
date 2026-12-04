@@ -4,21 +4,28 @@
 
 ## 安装
 
+命名和 namespace 按仓库 README 的[约定](../../README.md#命名与-namespace)。
+
 ```bash
 helm repo add infra https://skystoneops.github.io/ops-charts
-helm install myport-probe infra/tcp-outage-probe -n <namespace> --kube-context <context> \
+helm install <目标名>-outage-probe infra/tcp-outage-probe --version 0.2.0 -n ops-probe \
   --set target=<host>:<port>
 ```
 
+验证：`kubectl -n ops-probe logs <release> --tail=20`，有 `probe start`，一分钟后出现 `SUMMARY ... fail=0 ... state=UP`。
+
 ## 看结果与卸载
 
-```bash
-kubectl -n <ns> logs <release> | grep -E 'OUTAGE|SUMMARY'
-kubectl -n <ns> logs <release> > <release>.log
-helm uninstall <release> -n <ns>
-```
+和 [mysql-outage-probe](../mysql-outage-probe#看结果) 相同，卸载时没有 Secret 要删。
 
-输出格式和 `interval`、`logEachProbe`、`timeout`、`tolerations` 参数与 [mysql-outage-probe](../mysql-outage-probe) 相同；镜像默认 `debian:bookworm-slim`（需要 bash 和 GNU coreutils）。
+## 参数
+
+| 键 | 默认 | 说明 |
+|---|---|---|
+| `target` | - | 必填，`host:port` |
+| `image` | `debian:bookworm-slim` | 需要 bash 和 GNU coreutils |
+
+其余参数（`interval`、`timeout`、`maxDurationSeconds`、`imagePullSecrets`、`podLabels`、`podAnnotations`、安全上下文、调度相关）与 [mysql-outage-probe](../mysql-outage-probe#参数) 相同；没有 `keepalive`。
 
 ## 注意
 

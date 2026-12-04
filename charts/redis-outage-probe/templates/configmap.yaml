@@ -3,8 +3,7 @@ kind: ConfigMap
 metadata:
   name: {{ .Release.Name }}
   labels:
-    app.kubernetes.io/name: {{ .Chart.Name }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    {{- include "probe.labels" . | nindent 4 }}
 data:
   loop.sh: |-
 {{ .Files.Get "files/loop.sh" | indent 4 }}

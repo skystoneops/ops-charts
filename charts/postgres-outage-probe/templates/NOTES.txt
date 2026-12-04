@@ -1,4 +1,9 @@
 探测已启动：{{ .Chart.Name }}，间隔 {{ .Values.interval }} 秒。
+{{- if .Values.maxDurationSeconds }}
+{{ .Values.maxDurationSeconds }} 秒后 Pod 自动结束（状态 DeadlineExceeded），日志仍可查看。
+{{- else }}
+未设上限，会一直运行，用完记得卸载。
+{{- end }}
 
 确认基线（应看到 probe start，一分钟后出现 SUMMARY）：
   kubectl -n {{ .Release.Namespace }} logs {{ .Release.Name }} --tail=20

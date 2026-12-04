@@ -1,0 +1,3 @@
+dsnSecret:
+  name: probe-dsn
+  key: dsn

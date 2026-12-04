@@ -2,5 +2,18 @@ apiVersion: v2
 name: postgres-outage-probe
 description: Measure how long a PostgreSQL instance is unreachable during a change (upgrade, resize, maintenance, failover), from inside the cluster that uses it.
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.2.0
+appVersion: "0.2.0"
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/skystoneops/ops-charts
+sources:
+  - https://github.com/skystoneops/ops-charts/tree/main/charts/postgres-outage-probe
+keywords:
+  - postgresql
+  - database
+  - outage
+  - probe
+  - maintenance
+maintainers:
+  - name: skystoneops
+    url: https://github.com/skystoneops
