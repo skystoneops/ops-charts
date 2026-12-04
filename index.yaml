@@ -1,0 +1,54 @@
+apiVersion: v1
+entries:
+  mysql-outage-probe:
+  - apiVersion: v2
+    appVersion: 0.1.0
+    created: "2026-12-04T13:51:49.981029654Z"
+    description: Measure how long a MySQL instance is unreachable during a change
+      (upgrade, resize, maintenance, failover), from inside the cluster that uses
+      it.
+    digest: 13e07acc602673c95015c612dafbf1c76afa530fccb670a04d49d9a103d29446
+    name: mysql-outage-probe
+    type: application
+    urls:
+    - https://github.com/skystoneops/ops-charts/releases/download/mysql-outage-probe-0.1.0/mysql-outage-probe-0.1.0.tgz
+    version: 0.1.0
+  postgres-outage-probe:
+  - apiVersion: v2
+    appVersion: 0.1.0
+    created: "2026-12-04T13:51:50.12965448Z"
+    description: Measure how long a PostgreSQL instance is unreachable during a change
+      (upgrade, resize, maintenance, failover), from inside the cluster that uses
+      it.
+    digest: 7c405245ebc8f45f90051ab916e4674772e27637f3e1031cb1d7f771a99fc70d
+    name: postgres-outage-probe
+    type: application
+    urls:
+    - https://github.com/skystoneops/ops-charts/releases/download/postgres-outage-probe-0.1.0/postgres-outage-probe-0.1.0.tgz
+    version: 0.1.0
+  redis-outage-probe:
+  - apiVersion: v2
+    appVersion: 0.1.0
+    created: "2026-12-04T13:51:50.276487856Z"
+    description: Measure how long a Redis instance is unreachable during a change
+      (upgrade, resize, maintenance, failover), from inside the cluster that uses
+      it.
+    digest: f338421e8a08c1cca91210347efee08b6fd78eccf1edcc8101e4450e79208f85
+    name: redis-outage-probe
+    type: application
+    urls:
+    - https://github.com/skystoneops/ops-charts/releases/download/redis-outage-probe-0.1.0/redis-outage-probe-0.1.0.tgz
+    version: 0.1.0
+  tcp-outage-probe:
+  - apiVersion: v2
+    appVersion: 0.1.0
+    created: "2026-12-04T13:51:50.423301168Z"
+    description: Measure how long a TCP endpoint refuses connections during a change,
+      from inside the cluster that uses it. No credentials needed.
+    digest: 1944dd4748d16c60537374ae412030c2212a8af440c4335b788e6fea6a304b8d
+    name: tcp-outage-probe
+    type: application
+    urls:
+    - https://github.com/skystoneops/ops-charts/releases/download/tcp-outage-probe-0.1.0/tcp-outage-probe-0.1.0.tgz
+    version: 0.1.0
+generated: "2026-12-04T13:51:50.42331297Z"
