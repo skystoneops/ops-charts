@@ -1,19 +1,8 @@
-# 连接方式二选一。Secret 都要和 release 在同一个 namespace。
-#
-# 方式一：Secret 里一个键放完整连接串。
-#   格式：user:pass@tcp(host:port)/db（Go 驱动格式）或 mysql://user:pass@host:port/db
+# 连接串所在的 Secret 和键（Secret 要和 release 在同一个 namespace）。
+# 格式：mysql://user:pass@host[:port][/db]。端口默认 3306；db 可省略，写了就连到这个库。密码原样写，不需要 URL 编码。
 dsnSecret:
   name: ""
   key: ""
-#
-# 方式二：地址和用户名明文写，只有密码从 Secret 读。适合 host、user、password 分开存的 Secret。
-connection:
-  host: ""
-  port: 3306
-  user: ""
-  passwordSecret:
-    name: ""
-    key: ""
 
 # 两次探测之间的间隔（秒，可为小数）。
 interval: 0.2

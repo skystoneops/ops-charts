@@ -1,6 +1,0 @@
-connection:
-  host: 10.0.0.1
-  user: probe
-  passwordSecret:
-    name: probe-password
-    key: password

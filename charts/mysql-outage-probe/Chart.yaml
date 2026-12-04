@@ -2,8 +2,8 @@ apiVersion: v2
 name: mysql-outage-probe
 description: Measure how long a MySQL instance is unreachable during a change (upgrade, resize, maintenance, failover), from inside the cluster that uses it.
 type: application
-version: 0.2.0
-appVersion: "0.2.0"
+version: 0.3.0
+appVersion: "0.3.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/skystoneops/ops-charts
 sources:
