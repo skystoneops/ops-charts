@@ -1,0 +1,30 @@
+# 连接串所在的 Secret（与 release 同 namespace），一般直接用业务自己的 Secret。
+# 格式：redis://:pass@host:port/0；rediss:// 走 TLS（不校验证书）
+dsnSecret:
+  name: ""
+  key: ""
+
+# 两次探测之间的间隔（秒，可为小数）。
+interval: 0.2
+
+# 长连接探测：保持一条连接，在同一条连接上反复执行 PING，用来发现「已有连接被断开」。
+keepalive: true
+
+# 每次探测是否都打一行。false 时只打失败、中断起止和每分钟汇总。
+logEachProbe: false
+
+# 单次探测超时（秒）。
+timeout: 3
+
+# 需要带 redis-cli 和 bash。拉不到 Docker Hub 的集群换成内网仓库地址。
+image: redis:7
+
+resources:
+  requests: {cpu: 10m, memory: 32Mi}
+  limits: {cpu: 200m, memory: 128Mi}
+
+nodeSelector: {}
+
+# 默认容忍所有 taint，任何节点池都能调度。
+tolerations:
+  - operator: Exists

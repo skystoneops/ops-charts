@@ -1,0 +1,45 @@
+{{- if not .Values.target }}{{ fail "需要 target（host:port）" }}{{ end -}}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    checksum/scripts: {{ print (.Files.Get "files/loop.sh") (.Files.Get "files/engine.sh") | sha256sum }}
+spec:
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  {{- with .Values.nodeSelector }}
+  nodeSelector:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.tolerations }}
+  tolerations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  containers:
+    - name: probe
+      image: {{ .Values.image }}
+      command: ["bash", "/probe/loop.sh"]
+      env:
+        - name: ENGINE
+          value: tcp
+        - name: INTERVAL
+          value: {{ .Values.interval | quote }}
+        - name: TIMEOUT
+          value: {{ .Values.timeout | quote }}
+        - name: LOG_EACH
+          value: {{ .Values.logEachProbe | quote }}
+        - name: TARGET
+          value: {{ .Values.target | quote }}
+      resources:
+        {{- toYaml .Values.resources | nindent 8 }}
+      volumeMounts:
+        - name: probe
+          mountPath: /probe
+  volumes:
+    - name: probe
+      configMap:
+        name: {{ .Release.Name }}

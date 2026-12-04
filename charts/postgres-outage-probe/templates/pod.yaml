@@ -1,0 +1,50 @@
+{{- if not (and .Values.dsnSecret.name .Values.dsnSecret.key) }}{{ fail "需要 dsnSecret.name 和 dsnSecret.key" }}{{ end -}}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    checksum/scripts: {{ print (.Files.Get "files/loop.sh") (.Files.Get "files/engine.sh") | sha256sum }}
+spec:
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 5
+  {{- with .Values.nodeSelector }}
+  nodeSelector:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.tolerations }}
+  tolerations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  containers:
+    - name: probe
+      image: {{ .Values.image }}
+      command: ["bash", "/probe/loop.sh"]
+      env:
+        - name: ENGINE
+          value: postgres
+        - name: INTERVAL
+          value: {{ .Values.interval | quote }}
+        - name: TIMEOUT
+          value: {{ .Values.timeout | quote }}
+        - name: KEEPALIVE
+          value: {{ .Values.keepalive | quote }}
+        - name: LOG_EACH
+          value: {{ .Values.logEachProbe | quote }}
+        - name: DSN
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.dsnSecret.name }}
+              key: {{ .Values.dsnSecret.key }}
+      resources:
+        {{- toYaml .Values.resources | nindent 8 }}
+      volumeMounts:
+        - name: probe
+          mountPath: /probe
+  volumes:
+    - name: probe
+      configMap:
+        name: {{ .Release.Name }}

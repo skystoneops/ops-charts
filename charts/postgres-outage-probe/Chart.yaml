@@ -1,0 +1,6 @@
+apiVersion: v2
+name: postgres-outage-probe
+description: Measure how long a PostgreSQL instance is unreachable during a change (upgrade, resize, maintenance, failover), from inside the cluster that uses it.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,11 @@
+探测已启动：{{ .Chart.Name }}，间隔 {{ .Values.interval }} 秒。
+
+确认基线（应看到 probe start，一分钟后出现 SUMMARY）：
+  kubectl -n {{ .Release.Namespace }} logs {{ .Release.Name }} --tail=20
+
+变更结束后看中断：
+  kubectl -n {{ .Release.Namespace }} logs {{ .Release.Name }} | grep -E 'OUTAGE|SUMMARY'
+
+卸载会删掉 Pod 和它的日志，需要留档先保存：
+  kubectl -n {{ .Release.Namespace }} logs {{ .Release.Name }} > {{ .Release.Name }}.log
+  helm uninstall {{ .Release.Name }} -n {{ .Release.Namespace }}

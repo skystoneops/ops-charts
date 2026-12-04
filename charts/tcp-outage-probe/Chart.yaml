@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tcp-outage-probe
+description: Measure how long a TCP endpoint refuses connections during a change, from inside the cluster that uses it. No credentials needed.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
