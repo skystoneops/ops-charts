@@ -2,6 +2,31 @@ apiVersion: v1
 entries:
   mysql-outage-probe:
   - apiVersion: v2
+    appVersion: 0.3.0
+    created: "2026-12-04T16:09:02.695874159Z"
+    description: Measure how long a MySQL instance is unreachable during a change
+      (upgrade, resize, maintenance, failover), from inside the cluster that uses
+      it.
+    digest: 5a240b76772325e0e3052c54a8d3d9fbe43f782362e04d707d7d5f50821dd6e0
+    home: https://github.com/skystoneops/ops-charts
+    keywords:
+    - mysql
+    - database
+    - outage
+    - probe
+    - maintenance
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: skystoneops
+      url: https://github.com/skystoneops
+    name: mysql-outage-probe
+    sources:
+    - https://github.com/skystoneops/ops-charts/tree/main/charts/mysql-outage-probe
+    type: application
+    urls:
+    - https://github.com/skystoneops/ops-charts/releases/download/mysql-outage-probe-0.3.0/mysql-outage-probe-0.3.0.tgz
+    version: 0.3.0
+  - apiVersion: v2
     appVersion: 0.2.0
     created: "2026-12-04T15:50:34.972679621Z"
     description: Measure how long a MySQL instance is unreachable during a change
@@ -150,4 +175,4 @@ entries:
     urls:
     - https://github.com/skystoneops/ops-charts/releases/download/tcp-outage-probe-0.1.0/tcp-outage-probe-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-04T15:50:35.509135903Z"
+generated: "2026-12-04T16:09:03.221790853Z"
